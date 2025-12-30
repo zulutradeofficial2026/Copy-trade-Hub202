@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Platform - Live Chart</title>
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #090d14;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            height: 60px;
+            background: #0e1218;
+            border-bottom: 1px solid #1a1f2e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .balance-display {
+            background: #1a1f2e;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .balance-amount {
+            color: #26a69a;
+            font-size: 16px;
+        }
+
+        .btn-deposit {
+            background: linear-gradient(135deg, #26a69a, #1e8e7e);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-deposit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(38, 166, 154, 0.4);
+        }
+
+        /* Main Container */
+        .main-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Chart Area */
+        .chart-area {
+            flex: 1;
+            position: relative;
+            padding: 20px;
+        }
+
+        #chart {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Trading Sidebar */
+        .trading-sidebar {
+            width: 320px;
+            background: #0e1218;
+            border-left: 1px solid #1a1f2e;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            color: #8b96a8;
+            font-weight: 600;
+        }
+
+        .input-group input,
+        .input-group select {
+            background: #1a1f2e;
+            border: 1px solid #2a2f3e;
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #26a69a;
+        }
+
+        /* Trade Buttons */
+        .trade-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .btn-trade {
+            height: 60px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-up {
+            background: linear-gradient(135deg, #26a69a, #1e8e7e);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(38, 166, 154, 0.3);
+        }
+
+        .btn-up:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(38, 166, 154, 0.5);
+        }
+
+        .btn-down {
+            background: linear-gradient(135deg, #ef5350, #d32f2f);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(239, 83, 80, 0.3);
+        }
+
+        .btn-down:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(239, 83, 80, 0.5);
+        }
+
+        .btn-trade:active {
+            transform: translateY(-1px);
+        }
+
+        /* Quick Amount Buttons */
+        .quick-amounts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .amt-btn {
+            background: #1a1f2e;
+            border: 1px solid #2a2f3e;
+            color: #8b96a8;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .amt-btn:hover,
+        .amt-btn.active {
+            background: #2a2f3e;
+            border-color: #26a69a;
+            color: #26a69a;
+        }
+
+        /* Payout Info */
+        .payout-info {
+            background: #1a1f2e;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #2a2f3e;
+        }
+
+        .payout-info .label {
+            font-size: 12px;
+            color: #8b96a8;
+            margin-bottom: 4px;
+        }
+
+        .payout-info .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #26a69a;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .chart-area {
+                height: 60%;
+                padding: 10px;
+            }
+
+            .trading-sidebar {
+                width: 100%;
+                height: 40%;
+                border-left: none;
+                border-top: 1px solid #1a1f2e;
+                padding: 15px;
+            }
+
+            .trade-buttons {
+                flex-direction: row;
+            }
+
+            .btn-trade {
+                height: 50px;
+                font-size: 16px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+            color: #8b96a8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">📈 Trading Platform</div>
+        <div class="header-controls">
+            <div class="balance-display">
+                <div style="font-size: 11px; color: #8b96a8;">Account Balance</div>
+                <div class="balance-amount">$<span id="balance">10,000.00</span></div>
+            </div>
+            <button class="btn-deposit" onclick="alert('Deposit feature coming soon!')">Deposit</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Chart Area -->
+        <div class="chart-area">
+            <div class="loading" id="loading">Loading chart...</div>
+            <div id="chart"></div>
+        </div>
+
+        <!-- Trading Sidebar -->
+        <div class="trading-sidebar">
+            <div class="panel-title">Trading Panel</div>
+
+            <!-- Amount Input -->
+            <div class="input-group">
+                <label>Amount</label>
+                <input type="number" id="amountInput" value="10" min="1" placeholder="Enter amount">
+                <div class="quick-amounts">
+                    <button class="amt-btn" onclick="setAmount(10)">$10</button>
+                    <button class="amt-btn" onclick="setAmount(50)">$50</button>
+                    <button class="amt-btn" onclick="setAmount(100)">$100</button>
+                    <button class="amt-btn" onclick="setAmount(250)">$250</button>
+                    <button class="amt-btn" onclick="setAmount(500)">$500</button>
+                    <button class="amt-btn" onclick="setAmount(1000)">$1000</button>
+                </div>
+            </div>
+
+            <!-- Time Input -->
+            <div class="input-group">
+                <label>Time (seconds)</label>
+                <select id="timeInput">
+                    <option value="30">30 seconds</option>
+                    <option value="60" selected>1 minute</option>
+                    <option value="120">2 minutes</option>
+                    <option value="300">5 minutes</option>
+                    <option value="600">10 minutes</option>
+                </select>
+            </div>
+
+            <!-- Payout Info -->
+            <div class="payout-info">
+                <div class="label">Potential Payout</div>
+                <div class="value">$<span id="payout">18.50</span></div>
+            </div>
+
+            <!-- Trade Buttons -->
+            <div class="trade-buttons">
+                <button class="btn-trade btn-up" onclick="placeTrade('UP')">
+                    ▲ UP
+                </button>
+                <button class="btn-trade btn-down" onclick="placeTrade('DOWN')">
+                    ▼ DOWN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize chart
+        const chartContainer = document.getElementById('chart');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: {
+                background: { color: '#090d14' },
+                textColor: '#8b96a8',
+            },
+            grid: {
+                vertLines: { color: '#1a1f2e' },
+                horzLines: { color: '#1a1f2e' },
+            },
+            crosshair: {
+                mode: LightweightCharts.CrosshairMode.Normal,
+            },
+            rightPriceScale: {
+                borderColor: '#2a2f3e',
+            },
+            timeScale: {
+                borderColor: '#2a2f3e',
+                timeVisible: true,
+                secondsVisible: true,
+            },
+        });
+
+        // Create candlestick series
+        const candlestickSeries = chart.addCandlestickSeries({
+            upColor: '#26a69a',
+            downColor: '#ef5350',
+            borderUpColor: '#26a69a',
+            borderDownColor: '#ef5350',
+            wickUpColor: '#26a69a',
+            wickDownColor: '#ef5350',
+        });
+
+        // Generate initial data
+        let currentPrice = 50000;
+        let currentTime = Math.floor(Date.now() / 1000);
+        const initialData = [];
+
+        // Generate 100 initial candles
+        for (let i = 100; i > 0; i--) {
+            const time = currentTime - (i * 60);
+            const open = currentPrice;
+            const volatility = 50;
+            const change = (Math.random() - 0.5) * volatility;
+            const close = open + change;
+            const high = Math.max(open, close) + Math.random() * 20;
+            const low = Math.min(open, close) - Math.random() * 20;
+
+            initialData.push({
+                time: time,
+                open: open,
+                high: high,
+                low: low,
+                close: close,
+            });
+
+            currentPrice = close;
+        }
+
+        candlestickSeries.setData(initialData);
+
+        // Hide loading
+        document.getElementById('loading').style.display = 'none';
+
+        // Live price updates every 1 second
+        let lastCandle = initialData[initialData.length - 1];
+        let candleStartTime = currentTime;
+
+        setInterval(() => {
+            currentTime = Math.floor(Date.now() / 1000);
+
+            // Update current candle every second
+            const volatility = 30;
+            const change = (Math.random() - 0.5) * volatility;
+            currentPrice = currentPrice + change;
+
+            // Check if we need a new candle (every 60 seconds)
+            if (currentTime - candleStartTime >= 60) {
+                // Create new candle
+                lastCandle = {
+                    time: currentTime,
+                    open: currentPrice,
+                    high: currentPrice,
+                    low: currentPrice,
+                    close: currentPrice,
+                };
+                candlestickSeries.update(lastCandle);
+                candleStartTime = currentTime;
+            } else {
+                // Update existing candle
+                lastCandle.close = currentPrice;
+                lastCandle.high = Math.max(lastCandle.high, currentPrice);
+                lastCandle.low = Math.min(lastCandle.low, currentPrice);
+                candlestickSeries.update(lastCandle);
+            }
+        }, 1000);
+
+        // Resize chart on window resize
+        window.addEventListener('resize', () => {
+            chart.applyOptions({
+                width: chartContainer.clientWidth,
+                height: chartContainer.clientHeight,
+            });
+        });
+
+        // Trading functions
+        function setAmount(amount) {
+            document.getElementById('amountInput').value = amount;
+            updatePayout();
+
+            // Update active button
+            document.querySelectorAll('.amt-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function updatePayout() {
+            const amount = parseFloat(document.getElementById('amountInput').value) || 0;
+            const payout = (amount * 1.85).toFixed(2);
+            document.getElementById('payout').textContent = payout;
+        }
+
+        function placeTrade(direction) {
+            const amount = parseFloat(document.getElementById('amountInput').value);
+            const time = parseInt(document.getElementById('timeInput').value);
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            const balance = parseFloat(document.getElementById('balance').textContent.replace(/,/g, ''));
+            if (amount > balance) {
+                alert('Insufficient balance');
+                return;
+            }
+
+            // Simulate trade placement
+            alert(`Trade Placed!\n\nDirection: ${direction}\nAmount: $${amount}\nTime: ${time} seconds\n\nGood luck! 🚀`);
+
+            // Deduct from balance (for demo)
+            const newBalance = (balance - amount).toFixed(2);
+            document.getElementById('balance').textContent = newBalance.toLocaleString();
+        }
+
+        // Update payout on amount change
+        document.getElementById('amountInput').addEventListener('input', updatePayout);
+
+        // Initial payout calculation
+        updatePayout();
+    </script>
+
+</body>
+
+</html>
